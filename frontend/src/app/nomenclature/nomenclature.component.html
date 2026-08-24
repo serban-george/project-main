@@ -1,0 +1,591 @@
+<div class="nomenclature-page">
+
+  <!-- Tab switcher -->
+  <div class="tab-switcher">
+    <button *ngFor="let tab of tabs"
+            class="tab-btn"
+            [class.active]="activeTab === tab.key"
+            (click)="setTab(tab.key)">
+      {{ tab.label }}
+    </button>
+  </div>
+
+  <!-- ===================== TAB: TIP ECHIPAMENT ===================== -->
+  <div *ngIf="activeTab === 'tip_echipament'" class="tab-content">
+
+    <div class="panel">
+
+      <div class="panel-title-bar">
+        <span class="panel-title-icon">▤</span>
+        <span>Tip Echipament</span>
+      </div>
+
+      <div class="panel-toolbar">
+        <input type="text" class="search-input" [(ngModel)]="searchText" placeholder="Caută după cod sau denumire...">
+        <button class="btn btn-primary" (click)="openAddForm()">+ Adaugă tip nou</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="legacy-table">
+          <thead>
+            <tr>
+              <th class="col-nr">Nr.</th>
+              <th (click)="setSort('cod')" style="width: 150px;">
+                Cod
+                <span class="sort-arrow" *ngIf="sortKey === 'cod'">{{ sortAsc ? '▲' : '▼' }}</span>
+              </th>
+              <th (click)="setSort('denumire')">
+                Denumire
+                <span class="sort-arrow" *ngIf="sortKey === 'denumire'">{{ sortAsc ? '▲' : '▼' }}</span>
+              </th>
+              <th class="col-actions">Acțiuni</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of tipuriFiltrate; let i = index"
+                [class.row-alt]="i % 2 === 1"
+                [class.row-selected]="selectedIndex === i"
+                (click)="selectRow(i)">
+              <td class="col-nr">{{ i + 1 }}</td>
+              <td class="cell-cod">{{ item.cod }}</td>
+              <td>{{ item.denumire }}</td>
+              <td class="col-actions">
+                <button class="icon-btn" title="Editează" (click)="openEditForm(item, i); $event.stopPropagation()">✏️</button>
+                <button class="icon-btn icon-btn-danger" title="Șterge" (click)="deleteItem(i); $event.stopPropagation()">🗑️</button>
+              </td>
+            </tr>
+
+            <tr *ngIf="tipuriFiltrate.length === 0">
+              <td colspan="4" class="empty-state">
+                Nu există tipuri de echipament care să corespundă căutării.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel-bottom-bar">
+        <button class="btn btn-toolbar" (click)="listeaza()">Listează</button>
+        <button class="btn btn-toolbar" (click)="salveaza()">Salvează</button>
+      </div>
+
+    </div>
+
+    <!-- Modal formular adaugare / editare Tip Echipament -->
+    <div class="modal-overlay" *ngIf="showForm" (click)="closeForm()">
+      <div class="modal-box" (click)="$event.stopPropagation()">
+        <h3 class="modal-title">{{ isEditMode ? 'Editează tip echipament' : 'Adaugă tip echipament nou' }}</h3>
+
+        <div class="form-field">
+          <label>Cod</label>
+          <input type="text" [(ngModel)]="formModel.cod" placeholder="ex: C, D, E...">
+        </div>
+
+        <div class="form-field">
+          <label>Denumire</label>
+          <input type="text" [(ngModel)]="formModel.denumire" placeholder="ex: Cabina, Dispozitiv...">
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-cancel" (click)="closeForm()">Anulează</button>
+          <button class="btn btn-primary" (click)="saveForm()">Salvează</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== TAB: UTILIZATORI PMB ===================== -->
+  <div *ngIf="activeTab === 'utilizatori_pmb'" class="tab-content">
+
+    <div class="panel">
+
+      <div class="panel-title-bar">
+        <span class="panel-title-icon">▤</span>
+        <span>Responsabili PMB</span>
+      </div>
+
+      <div class="panel-toolbar panel-toolbar-multi">
+        <input type="text" class="search-input" [(ngModel)]="filtruMarca" placeholder="Marca...">
+        <input type="text" class="search-input" [(ngModel)]="filtruNume" placeholder="Nume...">
+        <input type="text" class="search-input" [(ngModel)]="filtruFunctie" placeholder="Funcție...">
+        <input type="text" class="search-input" [(ngModel)]="filtruGrup" placeholder="Grup...">
+        <input type="text" class="search-input" [(ngModel)]="filtruUser" placeholder="User...">
+        <label class="checkbox-inline">
+          <input type="checkbox" [(ngModel)]="filtruAccesPmb"> Doar cu acces
+        </label>
+        <label class="checkbox-inline">
+          <input type="checkbox" [(ngModel)]="arataInactivi"> Arată inactivi
+        </label>
+        <button class="btn btn-primary" (click)="openAddFormUtil()" *ngIf="isAdmin">+ Adaugă utilizator</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="legacy-table">
+          <thead>
+            <tr>
+              <th class="col-nr">Nr.</th>
+              <th (click)="setSortUtil('marca')">Marca <span class="sort-arrow" *ngIf="sortKeyUtil === 'marca'">{{ sortAscUtil ? '▲' : '▼' }}</span></th>
+              <th (click)="setSortUtil('nume')">Nume <span class="sort-arrow" *ngIf="sortKeyUtil === 'nume'">{{ sortAscUtil ? '▲' : '▼' }}</span></th>
+              <th (click)="setSortUtil('functie')">Funcție <span class="sort-arrow" *ngIf="sortKeyUtil === 'functie'">{{ sortAscUtil ? '▲' : '▼' }}</span></th>
+              <th (click)="setSortUtil('grup')">Grup <span class="sort-arrow" *ngIf="sortKeyUtil === 'grup'">{{ sortAscUtil ? '▲' : '▼' }}</span></th>
+              <th (click)="setSortUtil('user')">User <span class="sort-arrow" *ngIf="sortKeyUtil === 'user'">{{ sortAscUtil ? '▲' : '▼' }}</span></th>
+              <th (click)="setSortUtil('nivelAcces')">Nivel Acces <span class="sort-arrow" *ngIf="sortKeyUtil === 'nivelAcces'">{{ sortAscUtil ? '▲' : '▼' }}</span></th>
+              <th (click)="setSortUtil('activ')">Activ <span class="sort-arrow" *ngIf="sortKeyUtil === 'activ'">{{ sortAscUtil ? '▲' : '▼' }}</span></th>
+              <th (click)="setSortUtil('dataActiv')">Data Activ. <span class="sort-arrow" *ngIf="sortKeyUtil === 'dataActiv'">{{ sortAscUtil ? '▲' : '▼' }}</span></th>
+              <th class="col-actions">Acțiuni</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="isLoadingUtilizatori">
+              <td colspan="9" class="empty-state">Se încarcă...</td>
+            </tr>
+
+            <tr *ngFor="let item of utilizatoriFiltrati; let i = index"
+                [class.row-alt]="i % 2 === 1"
+                [class.row-selected]="selectedIndexUtil === i"
+                (click)="selectRowUtil(i)">
+              <td class="col-nr">{{ i + 1 }}</td>
+              <td>{{ item.marca }}</td>
+              <td>{{ item.nume }}</td>
+              <td>{{ item.functie }}</td>
+              <td>{{ item.grup }}</td>
+              <td>{{ item.user }}</td>
+              <td>{{ item.nivelAcces }}</td>
+              <td>
+                <span [class.status-active]="item.activ" [class.status-inactive]="!item.activ">
+                  {{ item.activ ? 'Da' : 'Nu' }}
+                </span>
+              </td>
+              <td>{{ item.dataActiv }}</td>
+              <td class="col-actions">
+                <button class="icon-btn" title="Editează" (click)="openEditFormUtil(item, i); $event.stopPropagation()">✏️</button>
+                <button class="icon-btn" title="Activează/Dezactivează" (click)="toggleActivUtilizator(item); $event.stopPropagation()" *ngIf="isAdmin">🔄</button>
+                <button class="icon-btn icon-btn-danger" title="Șterge" (click)="deleteUtilizator(item); $event.stopPropagation()" *ngIf="isAdmin">🗑️</button>
+              </td>
+            </tr>
+
+            <tr *ngIf="!isLoadingUtilizatori && utilizatoriFiltrati.length === 0">
+              <td colspan="9" class="empty-state">
+                Nu există utilizatori care să corespundă filtrelor.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel-bottom-bar">
+        <button class="btn btn-toolbar" (click)="listeazaUtil()">Listează</button>
+        <button class="btn btn-toolbar" (click)="salveazaUtil()">Salvează</button>
+      </div>
+
+    </div>
+
+    <!-- Modal formular adaugare / editare Utilizator -->
+    <div class="modal-overlay" *ngIf="showFormUtil" (click)="closeFormUtil()">
+      <div class="modal-box" (click)="$event.stopPropagation()">
+        <h3 class="modal-title">{{ isEditModeUtil ? 'Editează utilizator' : 'Adaugă utilizator nou' }}</h3>
+
+        <div class="form-field">
+          <label>Marca</label>
+          <input type="text" [(ngModel)]="formModelUtil.marca">
+        </div>
+        <div class="form-field">
+          <label>Nume</label>
+          <input type="text" [(ngModel)]="formModelUtil.nume">
+        </div>
+        <div class="form-field">
+          <label>Funcție</label>
+          <input type="text" [(ngModel)]="formModelUtil.functie">
+        </div>
+        <div class="form-field">
+          <label>Grup</label>
+          <select [(ngModel)]="formModelUtil.grup">
+            <option value="">-- Fără grup --</option>
+            <option *ngFor="let g of numeGrupuriDisponibile" [value]="g">{{ g }}</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label>User</label>
+          <input type="text" [(ngModel)]="formModelUtil.user">
+        </div>
+        <div class="form-field">
+          <label>Nivel Acces</label>
+          <select [(ngModel)]="formModelUtil.nivelAcces">
+            <option *ngFor="let nivel of nivelAccesOptions" [value]="nivel">{{ nivel }}</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label class="checkbox-inline">
+            <input type="checkbox" [(ngModel)]="formModelUtil.acces"> Are acces PMB
+          </label>
+        </div>
+        <div class="form-field">
+          <label class="checkbox-inline">
+            <input type="checkbox" [(ngModel)]="formModelUtil.activ"> Activ
+          </label>
+        </div>
+        <div class="form-field">
+          <label>Data activare</label>
+          <input type="date" [(ngModel)]="formModelUtil.dataActiv">
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-cancel" (click)="closeFormUtil()">Anulează</button>
+          <button class="btn btn-primary" (click)="saveFormUtil()">Salvează</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== TAB: TIP INTERVENȚIE ===================== -->
+  <div *ngIf="activeTab === 'tip_interventie'" class="tab-content">
+
+    <div class="panel">
+
+      <div class="panel-title-bar">
+        <span class="panel-title-icon">▤</span>
+        <span>Tip Intervenție</span>
+      </div>
+
+      <div class="panel-toolbar">
+        <input type="text" class="search-input" [(ngModel)]="searchTextInterv" placeholder="Caută după denumire...">
+        <button class="btn btn-primary" (click)="openAddFormInterv()">+ Adaugă tip nou</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="legacy-table">
+          <thead>
+            <tr>
+              <th class="col-nr">Nr.</th>
+              <th (click)="setSortInterv('denumire')">
+                Denumire
+                <span class="sort-arrow" *ngIf="sortKeyInterv === 'denumire'">{{ sortAscInterv ? '▲' : '▼' }}</span>
+              </th>
+              <th class="col-actions">Acțiuni</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of tipuriInterventieFiltrate; let i = index"
+                [class.row-alt]="i % 2 === 1"
+                [class.row-selected]="selectedIndexInterv === i"
+                (click)="selectRowInterv(i)">
+              <td class="col-nr">{{ i + 1 }}</td>
+              <td>{{ item.denumire }}</td>
+              <td class="col-actions">
+                <button class="icon-btn" title="Editează" (click)="openEditFormInterv(item, i); $event.stopPropagation()">✏️</button>
+                <button class="icon-btn icon-btn-danger" title="Șterge" (click)="deleteItemInterv(i); $event.stopPropagation()">🗑️</button>
+              </td>
+            </tr>
+
+            <tr *ngIf="tipuriInterventieFiltrate.length === 0">
+              <td colspan="3" class="empty-state">
+                Nu există tipuri de intervenție care să corespundă căutării.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel-bottom-bar">
+        <button class="btn btn-toolbar" (click)="listeazaInterv()">Listează</button>
+        <button class="btn btn-toolbar" (click)="salveazaInterv()">Salvează</button>
+      </div>
+
+    </div>
+
+    <!-- Modal formular adaugare / editare Tip Intervenție -->
+    <div class="modal-overlay" *ngIf="showFormInterv" (click)="closeFormInterv()">
+      <div class="modal-box" (click)="$event.stopPropagation()">
+        <h3 class="modal-title">{{ isEditModeInterv ? 'Editează tip intervenție' : 'Adaugă tip intervenție nou' }}</h3>
+
+        <div class="form-field">
+          <label>Denumire</label>
+          <input type="text" [(ngModel)]="formModelInterv.denumire" placeholder="ex: Preventiva, Predictiva...">
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-cancel" (click)="closeFormInterv()">Anulează</button>
+          <button class="btn btn-primary" (click)="saveFormInterv()">Salvează</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== TAB: CATEGORIE DEFECT ===================== -->
+  <div *ngIf="activeTab === 'categorie_defect'" class="tab-content">
+
+    <div class="panel">
+
+      <div class="panel-title-bar">
+        <span class="panel-title-icon">▤</span>
+        <span>Categorie Defect</span>
+      </div>
+
+      <div class="panel-toolbar">
+        <input type="text" class="search-input" [(ngModel)]="searchTextCtg" placeholder="Caută după ID sau denumire...">
+        <button class="btn btn-primary" (click)="openAddFormCtg()">+ Adaugă categorie nouă</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="legacy-table">
+          <thead>
+            <tr>
+              <th class="col-nr">Nr.</th>
+              <th (click)="setSortCtg('idCategorie')" style="width: 150px;">
+                ID Categorie
+                <span class="sort-arrow" *ngIf="sortKeyCtg === 'idCategorie'">{{ sortAscCtg ? '▲' : '▼' }}</span>
+              </th>
+              <th (click)="setSortCtg('denumire')">
+                Denumire
+                <span class="sort-arrow" *ngIf="sortKeyCtg === 'denumire'">{{ sortAscCtg ? '▲' : '▼' }}</span>
+              </th>
+              <th class="col-actions">Acțiuni</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of categoriiFiltrate; let i = index"
+                [class.row-alt]="i % 2 === 1"
+                [class.row-selected]="selectedIndexCtg === i"
+                (click)="selectRowCtg(i)">
+              <td class="col-nr">{{ i + 1 }}</td>
+              <td class="cell-cod">{{ item.idCategorie }}</td>
+              <td>{{ item.denumire }}</td>
+              <td class="col-actions">
+                <button class="icon-btn" title="Editează" (click)="openEditFormCtg(item, i); $event.stopPropagation()">✏️</button>
+                <button class="icon-btn icon-btn-danger" title="Șterge" (click)="deleteItemCtg(i); $event.stopPropagation()">🗑️</button>
+              </td>
+            </tr>
+
+            <tr *ngIf="categoriiFiltrate.length === 0">
+              <td colspan="4" class="empty-state">
+                Nu există categorii de defect care să corespundă căutării.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel-bottom-bar">
+        <button class="btn btn-toolbar" (click)="listeazaCtg()">Listează</button>
+        <button class="btn btn-toolbar" (click)="salveazaCtg()">Salvează</button>
+      </div>
+
+    </div>
+
+    <!-- Modal formular adaugare / editare Categorie Defect -->
+    <div class="modal-overlay" *ngIf="showFormCtg" (click)="closeFormCtg()">
+      <div class="modal-box" (click)="$event.stopPropagation()">
+        <h3 class="modal-title">{{ isEditModeCtg ? 'Editează categorie defect' : 'Adaugă categorie defect nouă' }}</h3>
+
+        <div class="form-field">
+          <label>ID Categorie</label>
+          <input type="text" [(ngModel)]="formModelCtg.idCategorie" placeholder="ex: 001, 002...">
+        </div>
+
+        <div class="form-field">
+          <label>Denumire</label>
+          <input type="text" [(ngModel)]="formModelCtg.denumire" placeholder="ex: Defect electronic...">
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-cancel" (click)="closeFormCtg()">Anulează</button>
+          <button class="btn btn-primary" (click)="saveFormCtg()">Salvează</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== TAB: PIESE DE SCHIMB ===================== -->
+  <div *ngIf="activeTab === 'piese_schimb'" class="tab-content">
+    <div class="panel">
+      <div class="panel-title-bar">
+        <span class="panel-title-icon">▤</span>
+        <span>Piese de Schimb</span>
+      </div>
+      <div class="empty-state" style="padding: 40px 20px;">
+        Acest tab este în curs de dezvoltare. Nu există încă date/logică asociate în component.
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TAB: OPERAȚII ===================== -->
+  <div *ngIf="activeTab === 'operatii'" class="tab-content">
+
+    <div class="panel">
+
+      <div class="panel-title-bar">
+        <span class="panel-title-icon">▤</span>
+        <span>Operații</span>
+      </div>
+
+      <div class="panel-toolbar">
+        <input type="text" class="search-input" [(ngModel)]="searchTextOp" placeholder="Caută după cod sau denumire...">
+        <button class="btn btn-primary" (click)="openAddFormOp()">+ Adaugă operație nouă</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="legacy-table">
+          <thead>
+            <tr>
+              <th class="col-nr">Nr.</th>
+              <th (click)="setSortOp('cod')" style="width: 100px;">
+                Cod
+                <span class="sort-arrow" *ngIf="sortKeyOp === 'cod'">{{ sortAscOp ? '▲' : '▼' }}</span>
+              </th>
+              <th (click)="setSortOp('denumireRO')">
+                Denumire RO
+                <span class="sort-arrow" *ngIf="sortKeyOp === 'denumireRO'">{{ sortAscOp ? '▲' : '▼' }}</span>
+              </th>
+              <th (click)="setSortOp('denumireDE')">
+                Denumire DE
+                <span class="sort-arrow" *ngIf="sortKeyOp === 'denumireDE'">{{ sortAscOp ? '▲' : '▼' }}</span>
+              </th>
+              <th class="col-actions">Acțiuni</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let item of operatiiFiltrate; let i = index"
+                [class.row-alt]="i % 2 === 1"
+                [class.row-selected]="selectedIndexOp === i"
+                (click)="selectRowOp(i)">
+              <td class="col-nr">{{ i + 1 }}</td>
+              <td class="cell-cod">{{ item.cod }}</td>
+              <td>{{ item.denumireRO }}</td>
+              <td>{{ item.denumireDE }}</td>
+              <td class="col-actions">
+                <button class="icon-btn" title="Editează" (click)="openEditFormOp(item, i); $event.stopPropagation()">✏️</button>
+                <button class="icon-btn icon-btn-danger" title="Șterge" (click)="deleteItemOp(i); $event.stopPropagation()">🗑️</button>
+              </td>
+            </tr>
+
+            <tr *ngIf="operatiiFiltrate.length === 0">
+              <td colspan="5" class="empty-state">
+                Nu există operații care să corespundă căutării.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel-bottom-bar">
+        <button class="btn btn-toolbar" (click)="listeazaOp()">Listează</button>
+        <button class="btn btn-toolbar" (click)="salveazaOp()">Salvează</button>
+      </div>
+
+    </div>
+
+    <!-- Modal formular adaugare / editare Operație -->
+    <div class="modal-overlay" *ngIf="showFormOp" (click)="closeFormOp()">
+      <div class="modal-box" (click)="$event.stopPropagation()">
+        <h3 class="modal-title">{{ isEditModeOp ? 'Editează operație' : 'Adaugă operație nouă' }}</h3>
+
+        <div class="form-field">
+          <label>Cod</label>
+          <input type="text" [(ngModel)]="formModelOp.cod" placeholder="ex: 10010">
+        </div>
+
+        <div class="form-field">
+          <label>Denumire RO</label>
+          <input type="text" [(ngModel)]="formModelOp.denumireRO" placeholder="ex: Montaj">
+        </div>
+
+        <div class="form-field">
+          <label>Denumire DE</label>
+          <input type="text" [(ngModel)]="formModelOp.denumireDE" placeholder="ex: Montage">
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-cancel" (click)="closeFormOp()">Anulează</button>
+          <button class="btn btn-primary" (click)="saveFormOp()">Salvează</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== TAB: GRUPURI ===================== -->
+  <div *ngIf="activeTab === 'grupuri'" class="tab-content">
+
+    <div class="panel">
+
+      <div class="panel-title-bar">
+        <span class="panel-title-icon">▤</span>
+        <span>Grupuri de lucru</span>
+      </div>
+
+      <div class="panel-toolbar">
+        <input type="text" class="search-input" [(ngModel)]="searchTextGrup" placeholder="Caută după grup sau user...">
+        <button class="btn btn-primary" (click)="openAddFormGrupNou()">+ Adaugă grup nou</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="legacy-table">
+          <thead>
+            <tr>
+              <th class="col-nr">Nr.</th>
+              <th (click)="setSortGrup('grup')" style="width: 250px;">
+                Nume Grup
+                <span class="sort-arrow" *ngIf="sortKeyGrup === 'grup'">{{ sortAscGrup ? '▲' : '▼' }}</span>
+              </th>
+              <th (click)="setSortGrup('membri')">
+                Useri PMB Alocați
+                <span class="sort-arrow" *ngIf="sortKeyGrup === 'membri'">{{ sortAscGrup ? '▲' : '▼' }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="isLoadingGrupuri">
+              <td colspan="3" class="empty-state">Se încarcă...</td>
+            </tr>
+
+            <tr *ngFor="let item of grupuriFiltrate; let i = index" [class.row-alt]="i % 2 === 1">
+              <td class="col-nr">{{ i + 1 }}</td>
+              <td class="cell-cod">{{ item.grup }}</td>
+              <td [style.font-style]="item.membri.length ? 'normal' : 'italic'"
+                  [style.color]="item.membri.length ? '#35424f' : '#999'"
+                  style="font-weight: 500;">
+                {{ item.membri.length ? item.membri.join(', ') : 'Fără utilizatori alocați' }}
+              </td>
+            </tr>
+
+            <tr *ngIf="!isLoadingGrupuri && grupuriFiltrate.length === 0">
+              <td colspan="3" class="empty-state">
+                Nu există grupuri. Apasă „+ Adaugă grup nou” pentru a crea primul grup.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel-bottom-bar">
+        <button class="btn btn-toolbar" (click)="listeazaGrup()">Listează</button>
+      </div>
+
+    </div>
+
+    <!-- Modal formular adaugare Grup nou -->
+    <div class="modal-overlay" *ngIf="showFormGrupNou" (click)="closeFormGrupNou()">
+      <div class="modal-box" (click)="$event.stopPropagation()">
+        <h3 class="modal-title">Adaugă grup nou</h3>
+
+        <div class="form-field">
+          <label>Nume Grup</label>
+          <input type="text" [(ngModel)]="formModelGrupNou.nume" placeholder="ex: mecanic, electric, TESA_PMB..." (keyup.enter)="saveFormGrupNou()">
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-cancel" (click)="closeFormGrupNou()">Anulează</button>
+          <button class="btn btn-primary" [disabled]="isSavingGrupNou" (click)="saveFormGrupNou()">
+            {{ isSavingGrupNou ? 'Se salvează...' : 'Salvează' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>

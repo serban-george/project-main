@@ -1,0 +1,450 @@
+<div class="maintenance-page">
+
+  <!-- Tab switcher -->
+  <div class="tab-switcher">
+    <button class="tab-btn" [class.active]="activeTab === 'echipamente'" (click)="setTab('echipamente')">
+      Echipamente
+    </button>
+    <button class="tab-btn" [class.active]="activeTab === 'activitati'" (click)="setTab('activitati')">
+      Activități
+    </button>
+  </div>
+
+  <!-- ===================== TAB: ECHIPAMENTE ===================== -->
+  <div *ngIf="activeTab === 'echipamente'" class="tab-content">
+
+    <div *ngIf="isLoadingEchipamente" class="state-box loading-box">
+      Se încarcă echipamentele...
+    </div>
+
+    <div *ngIf="!isLoadingEchipamente && errorEchipamente" class="state-box error-box">
+      {{ errorEchipamente }}
+      <button class="btn btn-retry" (click)="loadEchipamente()">Reîncearcă</button>
+    </div>
+
+    <div *ngIf="!isLoadingEchipamente && !errorEchipamente" class="panel">
+
+      <div class="panel-title-bar">
+        <span class="panel-title-icon">▤</span>
+        <span>Echipamente</span>
+      </div>
+
+      <div class="panel-toolbar">
+        <div class="search-filters-group">
+          <input type="text" class="search-input" [(ngModel)]="searchNumarEch" placeholder="Caută după nr. inventar...">
+          <input type="text" class="search-input" [(ngModel)]="searchDenumireEch" placeholder="Caută după denumire...">
+          <input type="text" class="search-input" [(ngModel)]="searchTipEch" placeholder="Caută după tip...">
+          <select class="search-input" [(ngModel)]="searchAutonomaEch">
+            <option value="">Autonoma: toate</option>
+            <option *ngFor="let o of autonomaOptions" [value]="o">{{ o }}</option>
+          </select>
+          <input type="text" class="search-input search-input-small" [(ngModel)]="searchPreventivaLunaEch" placeholder="Preventiva: luna (1-12)">
+          <input type="text" class="search-input search-input-small" [(ngModel)]="searchCalibrareLunaEch" placeholder="Calibrare: luna (1-12)">
+          <input type="text" class="search-input" [(ngModel)]="searchESDEch" placeholder="Caută ESD...">
+          <input type="text" class="search-input" [(ngModel)]="searchELSEch" placeholder="Caută ELS...">
+          <input type="text" class="search-input search-input-small" [(ngModel)]="searchBackupLunaEch" placeholder="Backup: luna (1-12)">
+        </div>
+        <button class="btn btn-primary" (click)="openAddFormEch()">+ Adaugă echipament</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="legacy-table">
+          <thead>
+            <tr>
+              <th class="col-nr">Nr.</th>
+              <th>Nr inventar</th>
+              <th (click)="setSortEch('denumire')">
+                Denumire
+                <span class="sort-arrow" *ngIf="sortKeyEch === 'denumire'">{{ sortAscEch ? '▲' : '▼' }}</span>
+              </th>
+              <th (click)="setSortEch('tipEchipament')">
+                Tip echipament
+                <span class="sort-arrow" *ngIf="sortKeyEch === 'tipEchipament'">{{ sortAscEch ? '▲' : '▼' }}</span>
+              </th>
+              <th>Autonoma</th>
+              <th>Preventiva</th>
+              <th>Calibrare</th>
+              <th>ESD</th>
+              <th>ELS</th>
+              <th>Backup</th>
+              <th (click)="setSortEch('dataReceptie')">
+                Data recepție
+                <span class="sort-arrow" *ngIf="sortKeyEch === 'dataReceptie'">{{ sortAscEch ? '▲' : '▼' }}</span>
+              </th>
+              <th class="col-flag">Activ/Inactiv</th>
+              <th class="col-actions">Acțiuni</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let e of echipamenteFiltrate; let i = index"
+                [class.row-alt]="i % 2 === 1"
+                [class.row-selected]="selectedIndexEch === i"
+                [class.row-inactive]="!e.activ"
+                (click)="selectRowEch(i)"
+                (dblclick)="openEditFormEch(e, i)">
+              <td class="col-nr">{{ i + 1 }}</td>
+              <td>{{ e.numar }}</td>
+              <td class="denumire-cell">{{ e.denumire }}</td>
+              <td>{{ e.tipEchipament }}</td>
+              <td>{{ e.autonoma }}</td>
+              <td>{{ getPeriodDisplay(e, e.preventiva) }}</td>
+              <td>{{ getPeriodDisplay(e, e.calibrare) }}</td>
+              <td>{{ e.controlESD }}</td>
+              <td>{{ e.electrosecuritate }}</td>
+              <td>{{ getPeriodDisplay(e, e.backup) }}</td>
+              <td>{{ e.dataReceptie | date:'dd.MM.yyyy':'UTC' }}</td>
+              <td class="col-flag">
+                <span class="badge" [ngClass]="e.activ ? 'badge-success' : 'badge-danger'">
+                  {{ e.activ ? 'Activ' : 'Inactiv' }}
+                </span>
+              </td>
+              <td class="col-actions">
+                <button class="icon-btn" title="Editează" (click)="openEditFormEch(e, i); $event.stopPropagation()">✏️</button>
+                <button class="icon-btn icon-btn-danger" title="Șterge" (click)="deleteItemEch(e, i); $event.stopPropagation()">🗑️</button>
+              </td>
+            </tr>
+
+            <tr *ngIf="echipamenteFiltrate.length === 0">
+              <td colspan="13" class="empty-state">Nu există echipamente înregistrate.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="panel-bottom-bar">
+        <button class="btn btn-toolbar" (click)="listeazaEch()">Listează</button>
+        <button class="btn btn-toolbar" (click)="salveazaEch()">Salvează</button>
+      </div>
+
+    </div>
+
+    <!-- Modal formular adaugare / editare Echipament -->
+    <div class="modal-overlay" *ngIf="showFormEch" (click)="closeFormEch()">
+      <div class="modal-box modal-box-wide modal-box-no-padding" (click)="$event.stopPropagation()">
+        <div class="modal-header-bar">
+          <span>{{ isEditModeEch ? 'Editează echipament' : 'Adaugă echipament nou' }}</span>
+          <button class="modal-header-close" (click)="closeFormEch()">✕</button>
+        </div>
+
+        <div class="modal-box-content">
+
+        <div class="echipament-form-grid">
+
+          <!-- Coloana 1 -->
+          <div class="echipament-form-col">
+            <div class="echipament-form-col-header">&nbsp;</div>
+            <div class="form-field">
+              <label>Număr inventar echipament</label>
+              <input type="text" [(ngModel)]="formModelEch.numar">
+              <!--<span class="period-result period-result-hidden">&nbsp;</span> -->
+            </div>
+            <div class="form-field">
+              <label>Denumire</label>
+              <input type="text" [(ngModel)]="formModelEch.denumire" placeholder="ex: Presa hidraulica 3">
+              <span class="period-result period-result-hidden">&nbsp;</span>
+            </div>
+            <div class="form-field">
+              <label>Tip</label>
+              <select [(ngModel)]="formModelEch.tipEchipament">
+                <option value="">Selectează...</option>
+                <option *ngFor="let o of tipEchipamentOptions" [value]="o">{{ o }}</option>
+              </select>
+              <span class="period-result period-result-hidden">&nbsp;</span>
+            </div>
+            <div class="form-field">
+              <label>Secție</label>
+              <select [(ngModel)]="formModelEch.sectie">
+                <option value="">Selectează...</option>
+                <option *ngFor="let o of sectieOptions" [value]="o">{{ o }}</option>
+              </select>
+              <!--<span class="period-result period-result-hidden">&nbsp;</span>-->
+            </div>
+            <div class="form-field">
+              <label>Linie</label>
+              <select [(ngModel)]="formModelEch.linie">
+                <option value="">Selectează...</option>
+                <option *ngFor="let o of linieOptions" [value]="o">{{ o }}</option>
+              </select>
+              <!--<span class="period-result period-result-hidden">&nbsp;</span>-->
+            </div>
+            <div class="form-field">
+              <label>Lista oper.</label>
+              <input type="text" [(ngModel)]="formModelEch.listaOper">
+              <span class="period-result period-result-hidden">&nbsp;</span>
+            </div>
+            <div class="form-field">
+              <label>Lista piese</label>
+              <select [(ngModel)]="formModelEch.listaPiese">
+                <option value="">Selectează...</option>
+                <option *ngFor="let o of listaPieseOptions" [value]="o">{{ o }}</option>
+              </select>
+            </div>
+            
+            
+          </div>
+
+          <!-- Coloana 2 -->
+          <div class="echipament-form-col">
+            <div class="echipament-form-col-header">&nbsp;</div>
+            <div class="form-field">
+              <label>Autonoma</label>
+              <select [(ngModel)]="formModelEch.autonoma" (ngModelChange)="updateExecutantForAutonoma()">
+                <option *ngFor="let o of autonomaOptions" [value]="o">{{ o }}</option>
+              </select>
+              <!--<span class="period-result period-result-hidden">&nbsp;</span>-->
+            </div>
+            <div class="form-field">
+              <label>Preventiva</label>
+              <select [(ngModel)]="formModelEch.preventiva">
+                <option *ngFor="let o of periodOptions" [value]="o.value">{{ o.label }}</option>
+              </select>
+              <span class="period-result">{{ getPeriodMonths(formModelEch.preventiva) }}</span>
+            </div>
+            <div class="form-field">
+              <label>Calibrare</label>
+              <select [(ngModel)]="formModelEch.calibrare">
+                <option *ngFor="let o of periodOptions" [value]="o.value">{{ o.label }}</option>
+              </select>
+              <span class="period-result">{{ getPeriodMonths(formModelEch.calibrare) }}</span>
+            </div>
+            <div class="form-field">
+              <label>ESD</label>
+              <input type="text" [(ngModel)]="formModelEch.controlESD">
+              <!--<span class="period-result period-result-hidden">&nbsp;</span>-->
+            </div>
+            <div class="form-field">
+              <label>ELS</label>
+              <input type="text" [(ngModel)]="formModelEch.electrosecuritate">
+              <!--<span class="period-result period-result-hidden">&nbsp;</span>-->
+            </div>
+            <div class="form-field">
+              <label>Backup</label>
+              <select [(ngModel)]="formModelEch.backup">
+                <option *ngFor="let o of periodOptions" [value]="o.value">{{ o.label }}</option>
+              </select>
+              <span class="period-result">{{ getPeriodMonths(formModelEch.backup) }}</span>
+            </div>
+            <div class="form-field">
+              <label>IP addr.</label>
+              <input type="text" [(ngModel)]="formModelEch.ipAddr">
+            </div>
+          </div>
+            
+
+          <!-- Coloana 3 -->
+          <div class="echipament-form-col">
+            <div class="echipament-form-col-header">&nbsp;</div>
+            <div class="form-field">
+              <label>Responsabil</label>
+              <input type="text" [ngModel]="formModelEch.executant" disabled>
+              <!--<span class="period-result period-result-hidden">&nbsp;</span>-->
+            </div>
+            <div class="form-field">
+              <label>Responsabil</label>
+              <select [(ngModel)]="formModelEch.responsabil" [disabled]="isPeriodNA(formModelEch.preventiva)">
+                <option value="">Selectează...</option>
+                <option *ngFor="let o of responsabilOptions" [value]="o">{{ o }}</option>
+              </select>
+              <span class="period-result period-result-hidden">&nbsp;</span>
+            </div>
+            <div class="form-field">
+              <label>Responsabil</label>
+              <select [(ngModel)]="formModelEch.respCalibr" [disabled]="isPeriodNA(formModelEch.calibrare)">
+                <option value="">Selectează...</option>
+                <option *ngFor="let o of respCalibrOptions" [value]="o">{{ o }}</option>
+              </select>
+              <span class="period-result period-result-hidden">&nbsp;</span>
+            </div>
+            <div class="form-field">
+              <label>Responsabil</label>
+              <select [(ngModel)]="formModelEch.respESD" [disabled]="isNA(formModelEch.controlESD)">
+                <option value="">Selectează...</option>
+                <option *ngFor="let o of respESDOptions" [value]="o">{{ o }}</option>
+              </select>
+              <!-- <span class="period-result period-result-hidden">&nbsp;</span> -->
+            </div>
+            <div class="form-field">
+              <label>Responsabil</label>
+              <select [(ngModel)]="formModelEch.respELS" [disabled]="isNA(formModelEch.electrosecuritate)">
+                <option value="">Selectează...</option>
+                <option *ngFor="let o of respELSOptions" [value]="o">{{ o }}</option>
+              </select>
+              <!-- <span class="period-result period-result-hidden">&nbsp;</span> -->
+            </div>
+            <div class="form-field">
+              <label>Responsabil</label>
+              <select [(ngModel)]="formModelEch.respBCK" [disabled]="isPeriodNA(formModelEch.backup)">
+                <option value="">Selectează...</option>
+                <option *ngFor="let o of respBCKOptions" [value]="o">{{ o }}</option>
+              </select>
+              <span class="period-result period-result-hidden">&nbsp;</span>
+            </div>
+            <div class="form-field">
+              <label>Data de recepție</label>
+              <input type="date"
+                     *ngIf="!isEditModeEch"
+                     [(ngModel)]="formModelEch.dataReceptie">
+              <input type="text"
+                     *ngIf="isEditModeEch"
+                     [value]="formModelEch.dataReceptie | date:'dd.MM.yyyy':'UTC'"
+                     disabled>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="form-field form-field-checkbox">
+          <label>
+            <input type="checkbox" [(ngModel)]="formModelEch.activ">
+            Activ
+          </label>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-cancel" (click)="closeFormEch()">Anulează</button>
+          <button class="btn btn-primary" (click)="saveFormEch()">Salvează</button>
+        </div>
+
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================== TAB: ACTIVITATI ===================== -->
+  <div *ngIf="activeTab === 'activitati'" class="tab-content">
+
+    <!-- Panou de filtrare -->
+    <div class="filter-card">
+      <h3 class="filter-title">Filtrare activități</h3>
+
+      <div class="filter-grid">
+        <div class="filter-field">
+          <label>Tip interv.</label>
+          <select [(ngModel)]="filtre.tipInterventie" (ngModelChange)="onFiltreChanged()">
+            <option value="">Toate</option>
+            <option *ngFor="let t of tipuriInterventie" [value]="t">{{ t }}</option>
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label>Def. enunțat</label>
+          <select [(ngModel)]="filtre.defEnuntat" (ngModelChange)="onFiltreChanged()">
+            <option value="">Toate</option>
+            <option *ngFor="let d of defEnuntateOptions" [value]="d">{{ d }}</option>
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label>Piese</label>
+          <input type="text" [(ngModel)]="filtre.piese" (ngModelChange)="onFiltreChanged()" placeholder="Caută piesă...">
+        </div>
+
+        <div class="filter-field">
+          <label>Loc</label>
+          <input type="text" [(ngModel)]="filtre.loc" (ngModelChange)="onFiltreChanged()" placeholder="Caută locație...">
+        </div>
+
+        <div class="filter-field">
+          <label>Executant</label>
+          <input type="text" [(ngModel)]="filtre.executant" (ngModelChange)="onFiltreChanged()" placeholder="Caută executant...">
+        </div>
+
+        <div class="filter-field">
+          <label>Status</label>
+          <select [(ngModel)]="filtre.status" (ngModelChange)="onFiltreChanged()">
+            <option value="">Toate</option>
+            <option *ngFor="let s of statusOptions" [value]="s">{{ s }}</option>
+          </select>
+        </div>
+
+        <div class="filter-field">
+          <label>Activ / Inactiv</label>
+          <select [(ngModel)]="filtre.activ" (ngModelChange)="onFiltreChanged()">
+            <option value="">Toate</option>
+            <option value="true">Activ</option>
+            <option value="false">Inactiv</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-row-bottom">
+        <div class="filtru-listare">
+          <span class="filtru-listare-label">Filtru listare:</span>
+          <label *ngFor="let opt of filtruListareOptions" class="radio-option">
+            <input type="radio" name="filtruListare" [value]="opt.value"
+                   [(ngModel)]="filtre.filtruListare" (ngModelChange)="onFiltreChanged()">
+            {{ opt.label }}
+          </label>
+        </div>
+
+        <div class="filter-actions">
+          <button class="btn btn-reset" (click)="resetFiltre()">Resetează</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stari de incarcare / eroare -->
+    <div *ngIf="isLoadingActivitati" class="state-box loading-box">
+      Se încarcă activitățile...
+    </div>
+
+    <div *ngIf="!isLoadingActivitati && errorActivitati" class="state-box error-box">
+      {{ errorActivitati }}
+      <button class="btn btn-retry" (click)="loadActivitati()">Reîncearcă</button>
+    </div>
+
+    <!-- Tabel activitati -->
+    <div *ngIf="!isLoadingActivitati && !errorActivitati" class="table-card">
+      <div class="table-header">
+        <h3>Activități PMB / CBT</h3>
+        <span class="results-count">{{ activitati.length }} rezultate</span>
+      </div>
+
+      <div class="table-scroll">
+        <table class="activitati-table">
+          <thead>
+            <tr>
+              <th>Denumire</th>
+              <th>Tip interv.</th>
+              <th>Def. enunțat</th>
+              <th>Piese</th>
+              <th>Loc</th>
+              <th>Executant</th>
+              <th>Status</th>
+              <th>Activ/Inactiv</th>
+              <th>Data creare cont</th>
+              <th>Data dezactivare cont</th>
+              <th>Data / Oră</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let a of activitati">
+              <td class="denumire-cell">{{ a.denumire }}</td>
+              <td>{{ a.tipInterventie }}</td>
+              <td>{{ a.defEnuntat }}</td>
+              <td>{{ a.piese }}</td>
+              <td>{{ a.loc }}</td>
+              <td>{{ a.executant }}</td>
+              <td><span [ngClass]="statusClass(a.status)">{{ a.status }}</span></td>
+              <td>
+                <span class="badge" [ngClass]="a.activ ? 'badge-success' : 'badge-danger'">
+                  {{ a.activ ? 'Activ' : 'Inactiv' }}
+                </span>
+              </td>
+              <td>{{ a.dataCreareCont | date:'dd.MM.yyyy' }}</td>
+              <td>{{ a.dataDezactivareCont ? (a.dataDezactivareCont | date:'dd.MM.yyyy') : '—' }}</td>
+              <td>{{ a.dataOra | date:'dd.MM.yyyy HH:mm' }}</td>
+            </tr>
+
+            <tr *ngIf="activitati.length === 0">
+              <td colspan="11" class="no-results">Nu există activități care să corespundă filtrelor selectate.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+
+</div>
